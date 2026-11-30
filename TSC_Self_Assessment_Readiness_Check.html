@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSC Self-Assessment Readiness Check</title>
+<style>
+:root{--black:#2f3333;--yellow:#e9c32c;--bg:#f4f5f5;--surface:#fff;--ink:#2f3333;--muted:#5d6565;--hair:#dfe3e3;--green:#2f7d4f;--greenbg:#e4f2e9;--amber:#8a6a00;--amberbg:#fbf1cc;--red:#a3262a;--redbg:#f8dedf}
+@media (prefers-color-scheme:dark){:root{--bg:#1d2020;--surface:#262a2a;--ink:#f1f3f3;--muted:#b3bbbb;--hair:#3c4242;--green:#7fd1a0;--greenbg:#1f3a2b;--amber:#f0cf63;--amberbg:#3c3410;--red:#f19a9d;--redbg:#44201f}}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Aptos,'Segoe UI',-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;padding-bottom:48px}
+header{background:var(--black);color:#fff;padding:14px 16px;border-bottom:4px solid var(--yellow)}header .l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);font-weight:700}header h1{font-size:21px;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px}.intro{margin-bottom:12px}.intro small{color:var(--muted)}
+#banner{padding:12px 14px;font-weight:800;margin:12px 0;border:2px solid var(--hair);background:var(--surface)}#banner.ok{background:var(--greenbg);color:var(--green);border-color:var(--green)}#banner.warn{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}#banner.bad{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.row{background:var(--surface);border:1px solid var(--hair);margin-bottom:8px;padding:10px 12px;display:grid;grid-template-columns:92px 1fr;gap:12px}.pill{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;text-align:center;letter-spacing:.04em;align-self:start}
+.ok .pill{background:var(--greenbg);color:var(--green)}.warn .pill,.ask .pill,.wait .pill{background:var(--amberbg);color:var(--amber)}.bad .pill{background:var(--redbg);color:var(--red)}.info .pill{background:var(--hair);color:var(--muted)}
+.row b{display:block}.row .d{color:var(--muted);font-size:13.5px}.row .x{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border:1.5px solid var(--black);background:var(--surface);color:var(--ink);cursor:pointer;border-radius:0}button.p{background:var(--yellow);border-color:var(--yellow);color:var(--black)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#foot{position:fixed;bottom:0;left:0;right:0;background:var(--black);color:var(--yellow);text-align:center;padding:8px;font-size:11px;font-weight:600;letter-spacing:.04em;border-top:2px solid var(--yellow)}
+@media (max-width:520px){.row{grid-template-columns:1fr;gap:6px}}
+</style></head><body>
+<header><div class="l">TSC Safety &amp; Risk</div><h1>Self-Assessment Readiness Check</h1></header>
+<div class="wrap">
+<p class="intro"><b>Open this page the same way your leaders will open the Self-Assessment</b> (the same link, the same browser, on a phone if they use a phone). It takes about 20 seconds. It sends nothing anywhere and saves nothing.<br><small>Two checks need you to confirm what you saw: the file download and the email.</small></p>
+<div id="banner">Running the checks…</div>
+<div id="rows"></div>
+<div class="bar"><button class="p" id="again">Run the checks again</button><button id="copy">Copy the results</button><span id="copied" style="align-self:center;color:var(--muted);font-size:13px"></span></div>
+<p class="intro"><small>If anything is red, tap Copy the results and send it to Corné. It tells him exactly what to fix.</small></p>
+</div>
+<div id="foot">CONFIDENTIAL AND PROPRIETARY</div>
+<script>
+// The addresses the Self-Assessment itself uses. Change them here if the tool ever moves.
+const APP_URL='https://corne6309.github.io/TSC-Safety-Self-Assessment/TSC_Self_Assessment.html';
+const DATA_URL='https://corne6309.github.io/TSC-Safety-Leadership-Dashboard/dashboard_data.json';
+const LOC_URL='https://corne6309.github.io/TSC-Safety-Self-Assessment/locations.json';
+const state={};   // id -> {status,title,detail}
+const ORDER=['frame','app','data','loc','store','clock','download','mail','device'];
+// The Self-Assessment waits 8 seconds, then 16. Under 8 is fine, 8 to 16 is slow, over 16 fails.
+function classifyMs(ms){ return ms<=8000?'ok':(ms<=16000?'warn':'bad'); }
+function set(id,status,title,detail,extra){ state[id]={status:status,title:title,detail:detail,extra:extra||''}; render(); }
+function render(){
+  const rows=document.getElementById('rows'); rows.innerHTML=ORDER.filter(id=>state[id]).map(id=>{const s=state[id];const label={ok:'WORKS',warn:'SLOW OR CHECK',bad:'PROBLEM',ask:'CONFIRM',wait:'CHECKING',info:'INFO'}[s.status];
+    return '<div class="row '+s.status+'" id="row-'+id+'"><div><span class="pill">'+label+'</span></div><div><b>'+s.title+'</b><span class="d">'+s.detail+'</span>'+s.extra+'</div></div>';}).join('');
+  const sts=ORDER.filter(id=>state[id]).map(id=>state[id].status), bad=sts.filter(x=>x==='bad').length, warn=sts.filter(x=>x==='warn').length, ask=sts.filter(x=>x==='ask'||x==='wait').length, b=document.getElementById('banner');
+  if(ask&&!bad&&!warn){ b.className='warn'; b.textContent='Almost done. Please confirm the '+ask+' item'+(ask===1?'':'s')+' marked CONFIRM.'; }
+  else if(bad){ b.className='bad'; b.textContent=bad+' problem'+(bad===1?'':'s')+' found. Leaders may not be able to submit from here. Copy the results and send them to Corné.'; }
+  else if(warn){ b.className='warn'; b.textContent='Works, with '+warn+' warning'+(warn===1?'':'s')+'. Read the notes below.'; }
+  else { b.className='ok'; b.textContent='Everything checked here works. Leaders can submit from this link.'; }
+}
+async function timed(url,opts,ms){ const t0=performance.now(), ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),ms); try{ const r=await fetch(url+(url.indexOf('?')<0?'?':'&')+'t='+Date.now(),Object.assign({cache:'no-store',signal:ctl.signal},opts||{})); return {r:r,ms:Math.round(performance.now()-t0)}; } finally { clearTimeout(to); } }
+async function run(){
+  for(const k of Object.keys(state)) delete state[k];
+  document.getElementById('banner').className=''; document.getElementById('banner').textContent='Running the checks…'; document.getElementById('copied').textContent='';
+  // 1. own tab or embedded
+  let framed=false; try{ framed=(window.top!==window.self); }catch(e){ framed=true; }
+  set('frame',framed?'warn':'ok','This page is open in its own tab',framed?'It is embedded inside another page (for example a SharePoint web part). Saved progress and email links can fail when embedded. Open the link in its own tab instead.':'It is not embedded inside another page. This is the safest way to open the Self-Assessment.');
+  // 2. the app itself
+  set('app','wait','The Self-Assessment page can be reached','Checking…');
+  try{ const x=await timed(APP_URL,{method:'GET'},16000); if(!x.r.ok) throw new Error('HTTP '+x.r.status); const c=classifyMs(x.ms); set('app',c,'The Self-Assessment page can be reached','Opened in '+(x.ms/1000).toFixed(1)+' seconds.'+(c!=='ok'?' That is slow. Phones on weak Wi-Fi may struggle.':'')); }
+  catch(e){ set('app','bad','The Self-Assessment page can be reached','It could not be opened from here ('+(e.name==='AbortError'?'timed out':e.message)+'). Your network, a web filter or SharePoint is blocking github.io.'); }
+  // 3. the published records (what the Self-Assessment uses to learn what a location already submitted)
+  set('data','wait','Previous submissions can be checked','Checking…');
+  let serverDate=null;
+  try{ const x=await timed(DATA_URL,{},16000); if(!x.r.ok) throw new Error('HTTP '+x.r.status); const j=await x.r.json(); if(!j||!Array.isArray(j.submissions)) throw new Error('unexpected file'); const c=classifyMs(x.ms);
+    set('data',c,'Previous submissions can be checked','Loaded '+j.submissions.length+' records in '+(x.ms/1000).toFixed(1)+' seconds'+(j.generatedAtDisplay?' (published '+j.generatedAtDisplay+')':'')+'.'+(c==='warn'?' That is slow. The Self-Assessment waits 8 seconds, then 16, before giving up.':'')); }
+  catch(e){ set('data','bad','Previous submissions can be checked','The published records could not be loaded ('+(e.name==='AbortError'?'timed out':e.message)+'). Without them a location cannot confirm what it already submitted. The corrected Self-Assessment then starts the current quarter marked Unverified. The older one wrongly sent leaders to a duplicate Q3.'); }
+  // 4. the location list
+  set('loc','wait','The location list loads','Checking…');
+  try{ const x=await timed(LOC_URL,{},16000); if(!x.r.ok) throw new Error('HTTP '+x.r.status); const j=await x.r.json(); if(!Array.isArray(j)||!j.length) throw new Error('empty'); set('loc',classifyMs(x.ms)==='bad'?'bad':'ok','The location list loads',j.length+' locations loaded.'); }
+  catch(e){ set('loc','warn','The location list loads','The shared list could not be loaded ('+(e.name==='AbortError'?'timed out':e.message)+'). The Self-Assessment then uses the list built into it, which can be out of date.'); }
+  // 5. saving progress on the device
+  try{ const k='tsc_readiness_test'; localStorage.setItem(k,'1'); const ok=localStorage.getItem(k)==='1'; localStorage.removeItem(k); if(!ok) throw new Error('could not read back'); set('store','ok','Progress can be saved on this device','The Self-Assessment keeps answers on the device while a leader works, so a closed tab does not lose them.'); }
+  catch(e){ set('store','bad','Progress can be saved on this device','This browser blocks saving ('+e.name+'). Answers would be lost if the page closes or reloads. Leaders should finish in one sitting and tap Excel often, or use another browser.'); }
+  // 6. the device date (late versus on time is decided from it). Read from the server this very page came from, which browsers allow.
+  try{ const hr=await fetch(location.href,{method:'HEAD',cache:'no-store'}); serverDate=hr.headers.get('date'); if(!serverDate) throw new Error('no server date'); const diff=Math.abs(Date.now()-new Date(serverDate).getTime()), mins=Math.round(diff/60000); const days=diff/86400000;
+    set('clock',days>=1?'bad':(mins>10?'warn':'ok'),'The date on this device is correct',mins<=10?'It matches the server clock.':('It is about '+(days>=1?Math.round(days)+' day'+(Math.round(days)===1?'':'s'):mins+' minutes')+' off. The Self-Assessment decides on-time or late from this date.')); }
+  catch(e){ set('clock','info','The date on this device is correct','Could not compare with the server. This device says today is '+new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'. Please check that is right.'); }
+  // 7 and 8 need a person to confirm what they saw
+  set('download','ask','A file can be downloaded','Tap the button. A small file called TSC_readiness_test.txt should download. Then say what happened.','<div class="x"><button id="dl">Download a test file</button><button class="p" onclick="answer(\'download\',true)">It downloaded</button><button onclick="answer(\'download\',false)">Nothing downloaded</button></div>');
+  set('mail','ask','The email button opens a draft','Tap the button. Your email program should open a new draft. Close it without sending. Then say what happened.','<div class="x"><button id="ml">Open a test email</button><button class="p" onclick="answer(\'mail\',true)">A draft opened</button><button onclick="answer(\'mail\',false)">Nothing opened</button></div>');
+  // 9. what this device is
+  const ua=navigator.userAgent, br=/Edg\//.test(ua)?'Microsoft Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)&&!/Chrome/.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'Unknown browser', mob=/Mobi|Android|iPhone|iPad/.test(ua)?'a phone or tablet':'a computer';
+  set('device','info','This device',br+' on '+mob+'. '+(navigator.onLine?'Online.':'Reports being offline.'));
+}
+function doDownload(){ try{ const b=new Blob(['TSC readiness test. Safe to delete.'],{type:'text/plain'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='TSC_readiness_test.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }catch(e){ answer('download',false,e.name); } }
+function doMail(){ const a=document.createElement('a'); a.href='mailto:?subject='+encodeURIComponent('TSC readiness test (do not send)')+'&body='+encodeURIComponent('This is a test. Close this draft without sending.'); a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); }
+document.getElementById('rows').addEventListener('click',function(e){ const id=e.target&&e.target.id; if(id==='dl') doDownload(); else if(id==='ml') doMail(); });
+function answer(id,yes,why){ const t={download:'A file can be downloaded',mail:'The email button opens a draft'}[id];
+  if(yes) set(id,'ok',t,id==='download'?'You confirmed the test file downloaded.':'You confirmed an email draft opened.');
+  else set(id,'bad',t,id==='download'?'Downloads are blocked here'+(why?' ('+why+')':'')+'. A leader could not save the Excel file. Open the Self-Assessment in its own tab in Edge or Chrome, not inside SharePoint.':'No email program opened. A leader could not send the audit from here. They would need to attach the Excel file to an email by hand.'); }
+function results(){ const L=['TSC Self-Assessment Readiness Check',new Date().toString(),'Page: '+location.href,''].concat(ORDER.filter(id=>state[id]).map(id=>{const s=state[id];return '['+({ok:'WORKS',warn:'SLOW/CHECK',bad:'PROBLEM',ask:'NOT CONFIRMED',wait:'CHECKING',info:'INFO'}[s.status])+'] '+s.title+': '+s.detail;})); return L.join('\n'); }
+document.getElementById('copy').onclick=function(){ const t=results(), ok=function(){document.getElementById('copied').textContent='Copied. Paste it into your email to Corné.';}; try{ navigator.clipboard.writeText(t).then(ok,function(){fb();}); }catch(e){ fb(); } function fb(){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');}catch(e){} a.remove(); ok(); } window.__copied=t; };
+document.getElementById('again').onclick=run;
+window.__ready={state:state,classifyMs:classifyMs,results:results,run:run};
+run();
+</script></body></html>
