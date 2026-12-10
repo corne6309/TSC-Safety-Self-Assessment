@@ -73,6 +73,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .email-btns button{flex:1;padding:10px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer}
 .email-btn-cancel{background:#f1f5f9;color:#475569}
 .email-btn-send{background:#6d28d9;color:#fff}
+.email-btn-send:disabled{opacity:.4;cursor:not-allowed}
+.att-dl{background:#1e3a8a;color:#fff;border:none;border-radius:7px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
 
 /* SETUP */
 #setup-screen{max-width:600px;margin:28px auto;padding:0 12px 60px}
@@ -355,7 +357,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <span class="lcx" onclick="clearLoc()">✕</span>
     </div>
     <div class="mrow">
-      <div class="mfield"><label for="locby">Completed By</label><input type="text" id="locby" placeholder="Name / Title"></div>
+      <div class="mfield"><label for="locby">Completed By <span style="color:#b91c1c">* required</span></label><input type="text" id="locby" placeholder="First and last name" autocomplete="name"><div id="locbyMsg" style="display:none;color:#b91c1c;font-size:11px;font-weight:700;margin-top:3px">Enter the first and last name of the person who did this audit.</div></div>
       <div class="mfield" style="max-width:130px"><label for="locqtr">Quarter</label>
         <select id="locqtr"><option>Q1 2026</option><option>Q2 2026</option><option>Q3 2026</option><option selected>Q4 2026</option><option>Q1 2027</option></select>
       </div>
@@ -437,12 +439,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <label for="emailRVP">Regional VP Email <span style="color:#94a3b8;font-weight:400;text-transform:none;letter-spacing:0">(auto-filled — edit if needed)</span></label>
       <input type="email" id="emailRVP" placeholder="regional.vp@theservicecompanies.com">
     </div>
-    <div class="email-note">
-      📎 Attach your exported Excel file to this email before sending — the VP of Risk &amp; Safety will upload it directly for tracking.
+    <div class="email-note" id="attBefore">
+      <strong>Before you open the email</strong>
+      <div style="margin:6px 0">1. Download your Excel file: <strong id="attFile"></strong></div>
+      <div style="margin:6px 0"><button type="button" class="att-dl" id="attDlBtn" onclick="downloadForEmail()">&#11015; Download Excel</button> <span id="attDone" style="display:none;color:#15803d;font-weight:700">&#10003; Downloaded</span></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer"><input type="checkbox" id="attChk" onchange="updateOpenBtn()" style="margin-top:2px"> <span>2. I will attach this file to the email before I press Send. The VP of Risk &amp; Safety cannot record your assessment without it.</span></label>
+    </div>
+    <div class="email-note" id="attAfter" style="display:none">
+      <strong>Your email is open.</strong> Attach <strong id="attFile2"></strong> from your Downloads folder, then press Send. Your assessment is only recorded when the file is attached.
     </div>
     <div class="email-btns">
       <button class="email-btn-cancel" onclick="closeEmailModal()">Cancel</button>
-      <button class="email-btn-send" onclick="sendEmail()">Open Email →</button>
+      <button class="email-btn-send" id="openEmailBtn" onclick="sendEmail()" disabled>Open Email →</button>
     </div>
   </div>
 </div>
@@ -497,7 +505,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div class="help-section-title">💡 A Few Extra Tips</div>
       <div class="help-tip">💡 <strong>Never use your browser's Print or Save as PDF button.</strong> Always use the green Excel button — that's the only format that can be tracked properly.</div>
       <div class="help-tip">💡 Your progress saves automatically as you go. It's safe to close the app and come back later — you'll pick up right where you left off.</div>
-      <div class="help-tip">📱 <strong>iPhone users:</strong> the Send Audit button may open Apple's built-in Mail app instead of Outlook. To fix this permanently: go to your iPhone's <strong>Settings → Outlook → Default Mail App</strong> and select Outlook. This is a one-time fix for your whole phone, not just this app.</div>
+      <div class="help-tip">📱 <strong>One-time phone setup: make Outlook your default email app.</strong> Send Audit opens whichever email app your phone uses by default, so without this it can open the phone's built-in mail app instead of Outlook. You only do this once for the whole phone, and Outlook must be signed in with your TSC account.<br><strong>iPhone:</strong> Settings → Apps → Outlook → Default Mail App → Outlook (on older iPhones: Settings → Outlook → Default Mail App).<br><strong>Android:</strong> Settings → Apps → Default apps → Email app → Outlook (the menu names vary a little by phone brand).<br>Then come back and tap Send Audit again. The email opens in Outlook with the right people filled in; just attach the Excel file you downloaded.</div>
 
       <div class="help-section-title">🗑️ Need to Delete an Audit?</div>
       <div class="help-step"><div class="help-step-num">1</div><div class="help-step-text">Tap <strong>"➕ New Audit"</strong>, or stay on the first screen. Every assessment saved on this device is listed under <strong>"On this device"</strong>.</div></div>
@@ -958,10 +966,12 @@ function updateStartBtn(){
     if(gateState&&gateState.checking){btn.disabled=true;btn.textContent='Checking your records\u2026';return;}
     if(gateState&&gateState.blocked){btn.disabled=true;btn.textContent='Not available yet \u2014 see the message above';return;}
     if(openAuditCount()>=MAX_OPEN_AUDITS){btn.disabled=true;btn.textContent=MAX_OPEN_AUDITS+' assessments are already open on this device \u2014 finish or delete one first';return;}
+    if(!validAuditor(document.getElementById('locby').value)){btn.disabled=true;btn.textContent='Enter who completed this audit (first and last name) to begin';updateByMsg();return;}
+    updateByMsg();
     btn.disabled=false;
     const label=(gateState&&gateState.target)?('Start '+gateState.target+(gateState.late?' (late)':'')+' Self-Assessment'):'Start Audit';
     btn.textContent=label+' \u2014 '+tot+' questions \u2192';
-  } else {btn.disabled=true;btn.textContent='Select a location to begin \u2192';}
+  } else {btn.disabled=true;btn.textContent='Select a location to begin \u2192';updateByMsg();}
 }
 
 // ── ELIGIBILITY GATE ─────────────────────────────────────────────────────────
@@ -1330,10 +1340,26 @@ function requestSendActionList(){
   }
   openEmailModal('actionlist');
 }
+// Completed By is required: first and last name of the person who did the audit.
+function validAuditor(v){ v=(v||'').trim(); return /^\S+\s+\S+/.test(v); }
+function updateByMsg(){
+  const el=document.getElementById('locby'), m=document.getElementById('locbyMsg'); if(!el||!m) return;
+  const bad=!!selLoc&&!validAuditor(el.value);
+  m.style.display=bad?'block':'none';
+  el.style.borderColor=(bad&&el.value.trim()!=='')?'#dc2626':'';
+}
+function requireAuditor(){
+  if(validAuditor(document.getElementById('locby').value)) return true;
+  alert('Please enter the first and last name of the person who completed this audit.\n\nTap OK, then fill in "Completed By" on the setup screen.');
+  backToSetup();
+  setTimeout(function(){ const e=document.getElementById('locby'); if(e) e.focus(); },50);
+  return false;
+}
 function startAudit(){
   if(!selLoc) return;
   // Already open for this location: just go back into it.
   if(auditStarted&&ansOwnerId===selLoc.id&&!viewingPrior){ enterAudit(); return; }
+  if(!validAuditor(document.getElementById('locby').value)){ updateByMsg(); return; }
   if(gateState && (gateState.checking||gateState.blocked)) return;
   if(openAuditCount()>=MAX_OPEN_AUDITS){
     alert('You already have '+MAX_OPEN_AUDITS+' assessments open on this device.\n\nFinish one, or delete one from the "On this device" list, before starting another.');
@@ -1954,6 +1980,7 @@ function buildWorkbookBlob(){
 }
 
 function doExport(){
+  if(!requireAuditor()) return;
   const {blob,filename}=buildWorkbookBlob();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -1986,9 +2013,36 @@ function onRvpSelect(){
 const VP_RISK_SAFETY_EMAIL='corne.wolmarans@theservicecompanies.com';
 const SVP_MANAGED_SERVICES_EMAIL='Patrick.Lavoie@theservicecompanies.com';
 
+const attState={downloaded:false,file:''};
+function updateOpenBtn(){
+  const b=document.getElementById('openEmailBtn'), c=document.getElementById('attChk'); if(!b||!c) return;
+  const ok=attState.downloaded&&c.checked;
+  b.disabled=!ok;
+  b.title=ok?'':'Download the Excel file and tick the box first';
+}
+function downloadForEmail(){
+  if(!requireAuditor()) return;
+  doExport();
+  attState.downloaded=true;
+  document.getElementById('attDone').style.display='inline';
+  document.getElementById('attDlBtn').textContent='\u2b07 Download again';
+  updateOpenBtn();
+}
 let emailMode='audit'; // 'audit' (initial/full submission) or 'actionlist' (status-only update)
 function openEmailModal(mode){
+  if(!requireAuditor()) return;
   emailMode=mode||'audit';
+  // Every time the window opens the file must be downloaded fresh, so the attachment matches the current answers.
+  attState.downloaded=false; attState.file=buildWorkbookBlob().filename;
+  document.getElementById('attFile').textContent=attState.file;
+  document.getElementById('attDone').style.display='none';
+  document.getElementById('attDlBtn').textContent='\u2b07 Download Excel';
+  document.getElementById('attChk').checked=false;
+  document.getElementById('attBefore').style.display='';
+  document.getElementById('attAfter').style.display='none';
+  document.getElementById('openEmailBtn').style.display='';
+  const cb=document.querySelector('#emailModal .email-btn-cancel'); if(cb) cb.textContent='Cancel';
+  updateOpenBtn();
   const titleEl=document.querySelector('.email-box h2');
   const subEl=document.querySelector('.email-box .sub');
   if(emailMode==='actionlist'){
@@ -2122,7 +2176,7 @@ function sendEmail(){
         'Quarter: '+qtr+'\n'+
         'Completed By: '+by+'\n'+
         actionList+
-        '\n\n\u2014\u2014\u2014\nThe completed Excel workbook has been downloaded to this device \u2014 please attach it to this email before sending. This replaces the Action List status from the prior submission; the original audit answers and score are unchanged.'
+        '\n\n\u2014\u2014\u2014\nATTACHMENT: '+attState.file+'\nThe completed Excel workbook was downloaded to this device \u2014 please attach it to this email before sending. This replaces the Action List status from the prior submission; the original audit answers and score are unchanged.'
       : 'Safety self-assessment '+(finalized?'finalized and ':'')+'completed.\n\n'+
         'Location: ['+locId+'] '+locName+'\n'+
         'Quarter: '+qtr+'\n'+
@@ -2131,13 +2185,18 @@ function sendEmail(){
         'Compliance Score: '+score+'%\n'+
         'YES: '+yes+'   NO: '+no+'   N/A: '+na+
         actionList+
-        '\n\n\u2014\u2014\u2014\nThe completed Excel workbook has been downloaded to this device \u2014 please attach it to this email before sending.');
+        '\n\n\u2014\u2014\u2014\nATTACHMENT: '+attState.file+'\nThe completed Excel workbook was downloaded to this device \u2014 please attach it to this email before sending.');
 
   const mailto='mailto:'+encodeURIComponent(toEmails.join(','))+
     '?cc='+encodeURIComponent(SVP_MANAGED_SERVICES_EMAIL)+
     '&subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
   openMailto(mailto);
-  closeEmailModal();
+  // Keep the window open with a reminder, so the file name stays in front of them while they attach it.
+  document.getElementById('attBefore').style.display='none';
+  document.getElementById('attAfter').style.display='';
+  document.getElementById('attFile2').textContent=attState.file;
+  document.getElementById('openEmailBtn').style.display='none';
+  const cb=document.querySelector('#emailModal .email-btn-cancel'); if(cb) cb.textContent='Close';
 }
 
 // ── NETWORK STATUS BADGE ──
@@ -2187,7 +2246,7 @@ updateStartBtn();
 // Changes to Completed By / date / quarter on the setup screen are saved as they are made.
 ['locby','locdate','locqtr'].forEach(function(id){
   const el=document.getElementById(id); if(!el) return;
-  ['input','change'].forEach(function(ev){el.addEventListener(ev,function(){ if(hasWork()) persistState(); });});
+  ['input','change'].forEach(function(ev){el.addEventListener(ev,function(){ if(hasWork()) persistState(); if(id==='locby') updateStartBtn(); });});
 });
 </script>
 <script>
