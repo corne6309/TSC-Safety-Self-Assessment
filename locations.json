@@ -187,7 +187,9 @@
     },
     "lat": 41.047621,
     "lng": -73.567949,
-    "address": "1800 E PUTNAM AVE, OLD GREENWICH, CT, 6870"
+    "address": "1800 E PUTNAM AVE, OLD GREENWICH, CT, 6870",
+    "saThrough": "Q3 2026",
+    "closedOn": "2026-11-30"
   },
   {
     "id": "4154",
